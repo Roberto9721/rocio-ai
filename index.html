@@ -1,5 +1,3 @@
-
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -53,6 +51,30 @@ header {
   text-align: center;
   color: #75d6a0;
   margin: 15px 0;
+}
+
+.alert-box {
+  background: #2b2212;
+  border: 1px solid #d3a95f;
+  border-radius: 14px;
+  padding: 15px;
+  margin: 15px 0;
+  display: none;
+}
+
+.alert-box.visible {
+  display: block;
+}
+
+.alert-title {
+  color: #f1d49b;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.alert-item {
+  margin: 6px 0;
+  line-height: 1.4;
 }
 
 .welcome {
@@ -111,13 +133,19 @@ h2 {
 
 input {
   width: 100%;
-  padding: 15px;
+  padding: 14px;
   border-radius: 10px;
   border: 1px solid #596780;
   background: #111a2b;
   color: white;
   font-size: 16px;
   margin-bottom: 10px;
+}
+
+.cita-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
 
 button {
@@ -142,7 +170,7 @@ button {
   margin-top: 9px;
 }
 
-.note-item {
+.item-card {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -153,12 +181,25 @@ button {
   margin-top: 8px;
 }
 
-.note-delete {
+.item-meta {
+  color: #e5bd75;
+  font-size: 13px;
+  margin-top: 3px;
+}
+
+.delete-btn {
   background: #5c2b2b;
   color: white;
   padding: 6px 10px;
   font-size: 12px;
   border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.empty-text {
+  color: #9aa7bd;
+  font-size: 14px;
+  margin-top: 10px;
 }
 
 footer {
@@ -183,6 +224,14 @@ footer {
     ● ROCÍO está preparada
   </div>
 
+  <div class="alert-box" id="avisoCitas">
+    <div class="alert-title">⏰ Aviso de citas (2 días antes)</div>
+    <div id="avisoCitasContenido"></div>
+    <button class="secondary" onclick="leerAvisoDosDias()">
+      🔊 ESCUCHAR AVISO DE 2 DÍAS
+    </button>
+  </div>
+
   <div class="welcome">
     <div class="avatar">R</div>
     <h2>¡Hola! Soy ROCÍO</h2>
@@ -194,14 +243,14 @@ footer {
 
     <div class="chat" id="chat">
       <div class="message rocio">
-        ¡Hola! Soy ROCÍO. ¿En qué puedo ayudarte hoy? Puedes preguntarme por tus notas o citas, decirme "anota: ..." o pulsar el micrófono.
+        ¡Hola! Soy ROCÍO. ¿En qué puedo ayudarte hoy? Puedes preguntarme por tus citas, ver las que están a 2 días o usar el micrófono.
       </div>
     </div>
 
     <input
       id="mensaje"
       type="text"
-      placeholder="Escribe tu mensaje o 'anota: ...'"
+      placeholder="Escribe tu mensaje (ej. 'citas a 2 días' o 'mis citas')"
     >
 
     <button class="primary" onclick="enviar()">
@@ -218,8 +267,30 @@ footer {
   </div>
 
   <div class="panel">
+    <h3>📅 Citas con fecha</h3>
+    <p>Guarda tus citas y te avisaré al abrir la app cuando falten 2 días.</p>
+
+    <input
+      id="citaTitulo"
+      type="text"
+      placeholder="Motivo de la cita (ej. Médico de cabecera)"
+    >
+
+    <div class="cita-row">
+      <input id="citaFecha" type="date">
+      <input id="citaHora" type="time">
+    </div>
+
+    <button class="primary" onclick="guardarCita()">
+      GUARDAR CITA
+    </button>
+
+    <div id="listaCitas"></div>
+  </div>
+
+  <div class="panel">
     <h3>📱 WhatsApp</h3>
-    <p>Accede directamente a WhatsApp o envía el último resumen.</p>
+    <p>Accede directamente a WhatsApp con el resumen de tus citas.</p>
     <button class="primary" onclick="abrirWhatsApp()">
       ABRIR WHATSAPP
     </button>
@@ -227,7 +298,7 @@ footer {
 
   <div class="panel">
     <h3>🔔 Asistente personal</h3>
-    <p>Tu espacio personal para organizar tu día.</p>
+    <p>Notas rápidas para organizar tu día.</p>
 
     <button class="secondary" onclick="guardarNota()">
       GUARDAR UNA NOTA
@@ -241,11 +312,179 @@ footer {
 <footer>
   ROCÍO AI · Tu asistente personal
   <br><br>
-  Versión 1.1 · Asistente local
+  Versión 1.2 · Citas y aviso a 2 días
 </footer>
 
 <script>
 let ultimaRespuesta = "¡Hola! Soy ROCÍO. ¿En qué puedo ayudarte hoy?";
+let textoAvisoDosDias = "";
+
+function obtenerCitas() {
+  return JSON.parse(localStorage.getItem("rocio_citas") || "[]");
+}
+
+function guardarListaCitas(citas) {
+  localStorage.setItem("rocio_citas", JSON.stringify(citas));
+}
+
+function calcularDiasHastaFecha(fechaStr) {
+  if (!fechaStr) return null;
+  const partes = fechaStr.split("-").map(Number);
+  if (partes.length !== 3) return null;
+
+  const ahora = new Date();
+  const hoyMedianoche = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+  const citaMedianoche = new Date(partes[0], partes[1] - 1, partes[2]);
+
+  const msPorDia = 1000 * 60 * 60 * 24;
+  return Math.round((citaMedianoche - hoyMedianoche) / msPorDia);
+}
+
+function formatearFechaLegible(fechaStr, horaStr) {
+  const partes = fechaStr.split("-").map(Number);
+  if (partes.length !== 3) return fechaStr;
+
+  const fechaObj = new Date(partes[0], partes[1] - 1, partes[2]);
+  const fechaTexto = fechaObj.toLocaleDateString("es-ES", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  });
+
+  return horaStr ? `${fechaTexto} a las ${horaStr}` : fechaTexto;
+}
+
+function guardarCita() {
+  const campoTitulo = document.getElementById("citaTitulo");
+  const campoFecha = document.getElementById("citaFecha");
+  const campoHora = document.getElementById("citaHora");
+
+  const titulo = campoTitulo.value.trim();
+  const fecha = campoFecha.value;
+  const hora = campoHora.value;
+
+  if (!titulo) {
+    alert("Escribe el motivo de la cita.");
+    return;
+  }
+
+  if (!fecha) {
+    alert("Selecciona la fecha de la cita.");
+    return;
+  }
+
+  const citas = obtenerCitas();
+  citas.push({
+    id: Date.now(),
+    titulo,
+    fecha,
+    hora
+  });
+
+  citas.sort((a, b) => {
+    const claveA = `${a.fecha} ${a.hora || "00:00"}`;
+    const claveB = `${b.fecha} ${b.hora || "00:00"}`;
+    return claveA.localeCompare(claveB);
+  });
+
+  guardarListaCitas(citas);
+
+  campoTitulo.value = "";
+  campoHora.value = "";
+
+  mostrarCitas();
+  revisarAvisosAlAbrir();
+}
+
+function borrarCita(id) {
+  const citas = obtenerCitas().filter(c => c.id !== id);
+  guardarListaCitas(citas);
+  mostrarCitas();
+  revisarAvisosAlAbrir();
+}
+
+function mostrarCitas() {
+  const citas = obtenerCitas();
+  const contenedor = document.getElementById("listaCitas");
+  contenedor.innerHTML = "";
+
+  if (citas.length === 0) {
+    const vacio = document.createElement("p");
+    vacio.className = "empty-text";
+    vacio.textContent = "No tienes citas guardadas todavía.";
+    contenedor.appendChild(vacio);
+    return;
+  }
+
+  citas.forEach(cita => {
+    const dias = calcularDiasHastaFecha(cita.fecha);
+    const card = document.createElement("div");
+    card.className = "item-card";
+
+    const info = document.createElement("div");
+
+    const tituloEl = document.createElement("div");
+    tituloEl.textContent = "📌 " + cita.titulo;
+
+    const metaEl = document.createElement("div");
+    metaEl.className = "item-meta";
+    let etiquetaDias = "";
+    if (dias === 2) etiquetaDias = " · ¡Faltan 2 días!";
+    else if (dias === 1) etiquetaDias = " · ¡Es mañana!";
+    else if (dias === 0) etiquetaDias = " · ¡Es hoy!";
+    else if (dias > 0) etiquetaDias = ` · En ${dias} días`;
+
+    metaEl.textContent = formatearFechaLegible(cita.fecha, cita.hora) + etiquetaDias;
+
+    info.appendChild(tituloEl);
+    info.appendChild(metaEl);
+
+    const botonBorrar = document.createElement("button");
+    botonBorrar.className = "delete-btn";
+    botonBorrar.textContent = "Borrar";
+    botonBorrar.onclick = () => borrarCita(cita.id);
+
+    card.appendChild(info);
+    card.appendChild(botonBorrar);
+    contenedor.appendChild(card);
+  });
+}
+
+function revisarAvisosAlAbrir() {
+  const citas = obtenerCitas();
+  const citasDosDias = citas.filter(c => calcularDiasHastaFecha(c.fecha) === 2);
+
+  const cajaAviso = document.getElementById("avisoCitas");
+  const contenidoAviso = document.getElementById("avisoCitasContenido");
+
+  if (citasDosDias.length === 0) {
+    cajaAviso.classList.remove("visible");
+    textoAvisoDosDias = "";
+    return;
+  }
+
+  contenidoAviso.innerHTML = "";
+  const lineasVoz = [];
+
+  citasDosDias.forEach(cita => {
+    const horaTexto = cita.hora ? ` a las ${cita.hora}` : "";
+    const p = document.createElement("div");
+    p.className = "alert-item";
+    p.textContent = `• ${cita.titulo} (${cita.fecha}${horaTexto})`;
+    contenidoAviso.appendChild(p);
+
+    lineasVoz.push(`${cita.titulo}${horaTexto}`);
+  });
+
+  textoAvisoDosDias = `Aviso: faltan dos días para tu cita de ${lineasVoz.join(", y ")}.`;
+  cajaAviso.classList.add("visible");
+}
+
+function leerAvisoDosDias() {
+  if (!textoAvisoDosDias) return;
+  leerEnVozAlta(textoAvisoDosDias);
+}
 
 function obtenerNotas() {
   return JSON.parse(localStorage.getItem("rocio_notas") || "[]");
@@ -253,16 +492,6 @@ function obtenerNotas() {
 
 function guardarListaNotas(notas) {
   localStorage.setItem("rocio_notas", JSON.stringify(notas));
-}
-
-function anadirNotaTexto(textoNota) {
-  const limpio = (textoNota || "").trim();
-  if (!limpio) return false;
-  const notas = obtenerNotas();
-  notas.push(limpio);
-  guardarListaNotas(notas);
-  mostrarNotas();
-  return true;
 }
 
 function agregarMensaje(texto, tipo) {
@@ -301,31 +530,34 @@ function leerUltimaRespuesta() {
 
 function generarRespuestaLocal(texto) {
   const minuscula = texto.toLowerCase().trim();
+  const citas = obtenerCitas();
   const notas = obtenerNotas();
 
-  if (minuscula.startsWith("anota:") || minuscula.startsWith("recuérdame:") || minuscula.startsWith("recuerdame:")) {
-    const contenido = texto.split(":").slice(1).join(":").trim();
-    if (anadirNotaTexto(contenido)) {
-      return `Listo, he guardado en tus notas: "${contenido}".`;
+  if (minuscula.includes("2 días") || minuscula.includes("2 dias") || minuscula.includes("dos días") || minuscula.includes("dos dias")) {
+    const enDosDias = citas.filter(c => calcularDiasHastaFecha(c.fecha) === 2);
+    if (enDosDias.length === 0) {
+      return "No tienes ninguna cita programada exactamente a 2 días de hoy.";
     }
-    return "Dime qué quieres que anote después de los dos puntos.";
+    const lista = enDosDias.map(c => `- ${c.titulo} (${formatearFechaLegible(c.fecha, c.hora)})`).join("\n");
+    return `Citas que están a 2 días:\n${lista}`;
   }
 
-  if (
-    minuscula.includes("cita") ||
-    minuscula.includes("nota") ||
-    minuscula.includes("recordatorio") ||
-    minuscula.includes("pendiente") ||
-    minuscula.includes("agenda")
-  ) {
+  if (minuscula.includes("cita") || minuscula.includes("agenda")) {
+    if (citas.length === 0) {
+      return "No tienes citas guardadas con fecha. Puedes añadirlas en el apartado 'Citas con fecha'.";
+    }
+    const lista = citas.map(c => `- ${c.titulo} (${formatearFechaLegible(c.fecha, c.hora)})`).join("\n");
+    return `Tus citas guardadas:\n${lista}`;
+  }
+
+  if (minuscula.includes("nota") || minuscula.includes("recordatorio")) {
     if (notas.length === 0) {
-      return "Ahora mismo no tienes notas ni citas guardadas. Puedes pulsar 'GUARDAR UNA NOTA' o escribir 'anota: ...'.";
+      return "No tienes notas rápidas guardadas.";
     }
-    const lista = notas.map((n, i) => `${i + 1}. ${n}`).join("\n");
-    return `Estas son tus notas y recordatorios guardados:\n${lista}`;
+    return "Tus notas rápidas:\n" + notas.map((n, i) => `${i + 1}. ${n}`).join("\n");
   }
 
-  if (minuscula.includes("hora") || minuscula.includes("qué día") || minuscula.includes("que dia") || minuscula.includes("fecha")) {
+  if (minuscula.includes("hora") || minuscula.includes("fecha") || minuscula.includes("qué día") || minuscula.includes("que dia")) {
     const ahora = new Date();
     const fechaFormateada = ahora.toLocaleDateString("es-ES", {
       weekday: "long",
@@ -340,19 +572,7 @@ function generarRespuestaLocal(texto) {
     return `Hoy es ${fechaFormateada} y son las ${horaFormateada}.`;
   }
 
-  if (minuscula.includes("whatsapp")) {
-    return "Puedes pulsar el botón 'ABRIR WHATSAPP' para ir directamente a WhatsApp.";
-  }
-
-  if (minuscula.includes("hola") || minuscula.includes("buenas") || minuscula.includes("qué tal") || minuscula.includes("que tal")) {
-    return "¡Hola! Qué alegría saludarte. ¿Quieres revisar tus notas, apuntar algo nuevo o abrir WhatsApp?";
-  }
-
-  if (minuscula.includes("ayuda") || minuscula.includes("qué puedes hacer") || minuscula.includes("que puedes hacer")) {
-    return "Puedo guardar y mostrar tus notas y citas, decirte la fecha y hora, abrir WhatsApp y leer mis respuestas en voz alta si pulsas 'ESCUCHAR ÚLTIMA RESPUESTA'.";
-  }
-
-  return `He anotado tu mensaje: "${texto}". Si quieres guardarlo como recordatorio, escribe "anota: ${texto}".`;
+  return `He recibido tu mensaje: "${texto}". Puedes preguntarme "qué citas tengo", "citas a 2 días" o añadir citas en el bloque de fechas.`;
 }
 
 function enviar() {
@@ -400,9 +620,9 @@ function hablar() {
 }
 
 function abrirWhatsApp() {
-  const notas = obtenerNotas();
-  const textoResumen = notas.length > 0
-    ? "Mis notas en ROCÍO AI:\n" + notas.map(n => "- " + n).join("\n")
+  const citas = obtenerCitas();
+  const textoResumen = citas.length > 0
+    ? "Mis citas en ROCÍO AI:\n" + citas.map(c => `- ${c.titulo} (${c.fecha}${c.hora ? " " + c.hora : ""})`).join("\n")
     : ultimaRespuesta;
 
   const url = "https://wa.me/?text=" + encodeURIComponent(textoResumen);
@@ -412,7 +632,10 @@ function abrirWhatsApp() {
 function guardarNota() {
   const nota = prompt("¿Qué quieres recordar?");
   if (!nota || !nota.trim()) return;
-  anadirNotaTexto(nota);
+  const notas = obtenerNotas();
+  notas.push(nota.trim());
+  guardarListaNotas(notas);
+  mostrarNotas();
 }
 
 function borrarNota(indice) {
@@ -429,13 +652,13 @@ function mostrarNotas() {
 
   notas.forEach(function(nota, indice) {
     const item = document.createElement("div");
-    item.className = "note-item";
+    item.className = "item-card";
 
     const texto = document.createElement("span");
     texto.textContent = "📝 " + nota;
 
     const botonBorrar = document.createElement("button");
-    botonBorrar.className = "note-delete";
+    botonBorrar.className = "delete-btn";
     botonBorrar.textContent = "Borrar";
     botonBorrar.onclick = function() {
       borrarNota(indice);
@@ -447,7 +670,9 @@ function mostrarNotas() {
   });
 }
 
+mostrarCitas();
 mostrarNotas();
+revisarAvisosAlAbrir();
 
 document.getElementById("mensaje")
   .addEventListener("keydown", function(event) {

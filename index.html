@@ -1,3 +1,5 @@
+
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -95,6 +97,7 @@ h2 {
   border-radius: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 .rocio {
@@ -191,14 +194,14 @@ footer {
 
     <div class="chat" id="chat">
       <div class="message rocio">
-        ¡Hola! Soy ROCÍO. ¿En qué puedo ayudarte hoy?
+        ¡Hola! Soy ROCÍO. ¿En qué puedo ayudarte hoy? Puedes preguntarme por tus notas o citas, decirme "anota: ..." o pulsar el micrófono.
       </div>
     </div>
 
     <input
       id="mensaje"
       type="text"
-      placeholder="Escribe tu mensaje..."
+      placeholder="Escribe tu mensaje o 'anota: ...'"
     >
 
     <button class="primary" onclick="enviar()">
@@ -216,7 +219,7 @@ footer {
 
   <div class="panel">
     <h3>📱 WhatsApp</h3>
-    <p>Accede directamente a WhatsApp.</p>
+    <p>Accede directamente a WhatsApp o envía el último resumen.</p>
     <button class="primary" onclick="abrirWhatsApp()">
       ABRIR WHATSAPP
     </button>
@@ -238,11 +241,29 @@ footer {
 <footer>
   ROCÍO AI · Tu asistente personal
   <br><br>
-  Versión inicial 1.0
+  Versión 1.1 · Asistente local
 </footer>
 
 <script>
 let ultimaRespuesta = "¡Hola! Soy ROCÍO. ¿En qué puedo ayudarte hoy?";
+
+function obtenerNotas() {
+  return JSON.parse(localStorage.getItem("rocio_notas") || "[]");
+}
+
+function guardarListaNotas(notas) {
+  localStorage.setItem("rocio_notas", JSON.stringify(notas));
+}
+
+function anadirNotaTexto(textoNota) {
+  const limpio = (textoNota || "").trim();
+  if (!limpio) return false;
+  const notas = obtenerNotas();
+  notas.push(limpio);
+  guardarListaNotas(notas);
+  mostrarNotas();
+  return true;
+}
 
 function agregarMensaje(texto, tipo) {
   const chat = document.getElementById("chat");
@@ -278,6 +299,62 @@ function leerUltimaRespuesta() {
   leerEnVozAlta(ultimaRespuesta);
 }
 
+function generarRespuestaLocal(texto) {
+  const minuscula = texto.toLowerCase().trim();
+  const notas = obtenerNotas();
+
+  if (minuscula.startsWith("anota:") || minuscula.startsWith("recuérdame:") || minuscula.startsWith("recuerdame:")) {
+    const contenido = texto.split(":").slice(1).join(":").trim();
+    if (anadirNotaTexto(contenido)) {
+      return `Listo, he guardado en tus notas: "${contenido}".`;
+    }
+    return "Dime qué quieres que anote después de los dos puntos.";
+  }
+
+  if (
+    minuscula.includes("cita") ||
+    minuscula.includes("nota") ||
+    minuscula.includes("recordatorio") ||
+    minuscula.includes("pendiente") ||
+    minuscula.includes("agenda")
+  ) {
+    if (notas.length === 0) {
+      return "Ahora mismo no tienes notas ni citas guardadas. Puedes pulsar 'GUARDAR UNA NOTA' o escribir 'anota: ...'.";
+    }
+    const lista = notas.map((n, i) => `${i + 1}. ${n}`).join("\n");
+    return `Estas son tus notas y recordatorios guardados:\n${lista}`;
+  }
+
+  if (minuscula.includes("hora") || minuscula.includes("qué día") || minuscula.includes("que dia") || minuscula.includes("fecha")) {
+    const ahora = new Date();
+    const fechaFormateada = ahora.toLocaleDateString("es-ES", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    });
+    const horaFormateada = ahora.toLocaleTimeString("es-ES", {
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+    return `Hoy es ${fechaFormateada} y son las ${horaFormateada}.`;
+  }
+
+  if (minuscula.includes("whatsapp")) {
+    return "Puedes pulsar el botón 'ABRIR WHATSAPP' para ir directamente a WhatsApp.";
+  }
+
+  if (minuscula.includes("hola") || minuscula.includes("buenas") || minuscula.includes("qué tal") || minuscula.includes("que tal")) {
+    return "¡Hola! Qué alegría saludarte. ¿Quieres revisar tus notas, apuntar algo nuevo o abrir WhatsApp?";
+  }
+
+  if (minuscula.includes("ayuda") || minuscula.includes("qué puedes hacer") || minuscula.includes("que puedes hacer")) {
+    return "Puedo guardar y mostrar tus notas y citas, decirte la fecha y hora, abrir WhatsApp y leer mis respuestas en voz alta si pulsas 'ESCUCHAR ÚLTIMA RESPUESTA'.";
+  }
+
+  return `He anotado tu mensaje: "${texto}". Si quieres guardarlo como recordatorio, escribe "anota: ${texto}".`;
+}
+
 function enviar() {
   const campo = document.getElementById("mensaje");
   const texto = campo.value.trim();
@@ -287,9 +364,7 @@ function enviar() {
   agregarMensaje(texto, "user");
   campo.value = "";
 
-  const respuesta =
-    "He recibido tu mensaje. Mi conexión con la inteligencia artificial todavía está pendiente de configurar.";
-
+  const respuesta = generarRespuestaLocal(texto);
   ultimaRespuesta = respuesta;
   agregarMensaje(respuesta, "rocio");
 }
@@ -325,48 +400,30 @@ function hablar() {
 }
 
 function abrirWhatsApp() {
-  window.open("https://wa.me/", "_blank");
+  const notas = obtenerNotas();
+  const textoResumen = notas.length > 0
+    ? "Mis notas en ROCÍO AI:\n" + notas.map(n => "- " + n).join("\n")
+    : ultimaRespuesta;
+
+  const url = "https://wa.me/?text=" + encodeURIComponent(textoResumen);
+  window.open(url, "_blank");
 }
 
 function guardarNota() {
   const nota = prompt("¿Qué quieres recordar?");
-
   if (!nota || !nota.trim()) return;
-
-  const notas = JSON.parse(
-    localStorage.getItem("rocio_notas") || "[]"
-  );
-
-  notas.push(nota.trim());
-
-  localStorage.setItem(
-    "rocio_notas",
-    JSON.stringify(notas)
-  );
-
-  mostrarNotas();
+  anadirNotaTexto(nota);
 }
 
 function borrarNota(indice) {
-  const notas = JSON.parse(
-    localStorage.getItem("rocio_notas") || "[]"
-  );
-
+  const notas = obtenerNotas();
   notas.splice(indice, 1);
-
-  localStorage.setItem(
-    "rocio_notas",
-    JSON.stringify(notas)
-  );
-
+  guardarListaNotas(notas);
   mostrarNotas();
 }
 
 function mostrarNotas() {
-  const notas = JSON.parse(
-    localStorage.getItem("rocio_notas") || "[]"
-  );
-
+  const notas = obtenerNotas();
   const contenedor = document.getElementById("notas");
   contenedor.innerHTML = "";
 

@@ -1,10 +1,12 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#101522">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
 <title>ROCÍO AI</title>
 
 <style>
@@ -95,7 +97,7 @@ h2 {
   overflow-wrap: anywhere;
 }
 
-.rocío {
+.rocio {
   background: #303e56;
 }
 
@@ -137,10 +139,23 @@ button {
   margin-top: 9px;
 }
 
-.buttons {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+.note-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   gap: 10px;
+  background: #111a2b;
+  padding: 10px 12px;
+  border-radius: 10px;
+  margin-top: 8px;
+}
+
+.note-delete {
+  background: #5c2b2b;
+  color: white;
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 8px;
 }
 
 footer {
@@ -175,7 +190,7 @@ footer {
     <h3>💬 Habla conmigo</h3>
 
     <div class="chat" id="chat">
-      <div class="message rocío">
+      <div class="message rocio">
         ¡Hola! Soy ROCÍO. ¿En qué puedo ayudarte hoy?
       </div>
     </div>
@@ -192,6 +207,10 @@ footer {
 
     <button class="secondary" onclick="hablar()">
       🎤 HABLAR CON ROCÍO
+    </button>
+
+    <button class="secondary" onclick="leerUltimaRespuesta()">
+      🔊 ESCUCHAR ÚLTIMA RESPUESTA
     </button>
   </div>
 
@@ -223,6 +242,7 @@ footer {
 </footer>
 
 <script>
+let ultimaRespuesta = "¡Hola! Soy ROCÍO. ¿En qué puedo ayudarte hoy?";
 
 function agregarMensaje(texto, tipo) {
   const chat = document.getElementById("chat");
@@ -233,6 +253,29 @@ function agregarMensaje(texto, tipo) {
 
   chat.appendChild(mensaje);
   chat.scrollTop = chat.scrollHeight;
+}
+
+function leerEnVozAlta(texto) {
+  if (!("speechSynthesis" in window)) {
+    alert("La lectura en voz alta no está disponible en este navegador.");
+    return;
+  }
+
+  window.speechSynthesis.cancel();
+  const locucion = new SpeechSynthesisUtterance(texto);
+  locucion.lang = "es-ES";
+
+  const voces = window.speechSynthesis.getVoices();
+  const vozEspana = voces.find(v => v.lang && v.lang.toLowerCase().startsWith("es-es"));
+  if (vozEspana) {
+    locucion.voice = vozEspana;
+  }
+
+  window.speechSynthesis.speak(locucion);
+}
+
+function leerUltimaRespuesta() {
+  leerEnVozAlta(ultimaRespuesta);
 }
 
 function enviar() {
@@ -247,11 +290,11 @@ function enviar() {
   const respuesta =
     "He recibido tu mensaje. Mi conexión con la inteligencia artificial todavía está pendiente de configurar.";
 
-  agregarMensaje(respuesta, "rocío");
+  ultimaRespuesta = respuesta;
+  agregarMensaje(respuesta, "rocio");
 }
 
 function hablar() {
-
   if (!("webkitSpeechRecognition" in window) &&
       !("SpeechRecognition" in window)) {
     alert("El reconocimiento de voz no está disponible en este navegador.");
@@ -304,6 +347,21 @@ function guardarNota() {
   mostrarNotas();
 }
 
+function borrarNota(indice) {
+  const notas = JSON.parse(
+    localStorage.getItem("rocio_notas") || "[]"
+  );
+
+  notas.splice(indice, 1);
+
+  localStorage.setItem(
+    "rocio_notas",
+    JSON.stringify(notas)
+  );
+
+  mostrarNotas();
+}
+
 function mostrarNotas() {
   const notas = JSON.parse(
     localStorage.getItem("rocio_notas") || "[]"
@@ -312,10 +370,23 @@ function mostrarNotas() {
   const contenedor = document.getElementById("notas");
   contenedor.innerHTML = "";
 
-  notas.forEach(function(nota) {
-    const p = document.createElement("p");
-    p.textContent = "📝 " + nota;
-    contenedor.appendChild(p);
+  notas.forEach(function(nota, indice) {
+    const item = document.createElement("div");
+    item.className = "note-item";
+
+    const texto = document.createElement("span");
+    texto.textContent = "📝 " + nota;
+
+    const botonBorrar = document.createElement("button");
+    botonBorrar.className = "note-delete";
+    botonBorrar.textContent = "Borrar";
+    botonBorrar.onclick = function() {
+      borrarNota(indice);
+    };
+
+    item.appendChild(texto);
+    item.appendChild(botonBorrar);
+    contenedor.appendChild(item);
   });
 }
 
@@ -326,6 +397,13 @@ document.getElementById("mensaje")
     if (event.key === "Enter") enviar();
   });
 
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js").catch(function (error) {
+      console.log("Error al registrar el Service Worker:", error);
+    });
+  });
+}
 </script>
 
 </body>

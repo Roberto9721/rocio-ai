@@ -54,32 +54,20 @@ header {
 }
 
 .alert-box {
-  background: #2b2212;
+  background: #3b2d18;
   border: 1px solid #d3a95f;
-  border-radius: 14px;
-  padding: 15px;
-  margin: 15px 0;
+  color: #ffe3a8;
+  padding: 14px;
+  border-radius: 12px;
+  margin-bottom: 15px;
   display: none;
-}
-
-.alert-box.visible {
-  display: block;
-}
-
-.alert-title {
-  color: #f1d49b;
-  font-weight: bold;
-  margin-bottom: 8px;
-}
-
-.alert-item {
-  margin: 6px 0;
-  line-height: 1.4;
+  line-height: 1.5;
+  white-space: pre-line;
 }
 
 .welcome {
   text-align: center;
-  padding: 25px 10px;
+  padding: 20px 10px;
 }
 
 .avatar {
@@ -133,19 +121,13 @@ h2 {
 
 input {
   width: 100%;
-  padding: 14px;
+  padding: 15px;
   border-radius: 10px;
   border: 1px solid #596780;
   background: #111a2b;
   color: white;
   font-size: 16px;
   margin-bottom: 10px;
-}
-
-.cita-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
 }
 
 button {
@@ -170,7 +152,7 @@ button {
   margin-top: 9px;
 }
 
-.item-card {
+.note-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -181,25 +163,19 @@ button {
   margin-top: 8px;
 }
 
-.item-meta {
+.note-date {
   color: #e5bd75;
-  font-size: 13px;
+  font-size: 12px;
+  display: block;
   margin-top: 3px;
 }
 
-.delete-btn {
+.note-delete {
   background: #5c2b2b;
   color: white;
   padding: 6px 10px;
   font-size: 12px;
   border-radius: 8px;
-  flex-shrink: 0;
-}
-
-.empty-text {
-  color: #9aa7bd;
-  font-size: 14px;
-  margin-top: 10px;
 }
 
 footer {
@@ -220,17 +196,11 @@ footer {
 
 <div class="container">
 
-  <div class="status">
+  <div class="status" id="estado-conexion">
     ● ROCÍO está preparada
   </div>
 
-  <div class="alert-box" id="avisoCitas">
-    <div class="alert-title">⏰ Aviso de citas (2 días antes)</div>
-    <div id="avisoCitasContenido"></div>
-    <button class="secondary" onclick="leerAvisoDosDias()">
-      🔊 ESCUCHAR AVISO DE 2 DÍAS
-    </button>
-  </div>
+  <div id="alerta-proxima" class="alert-box"></div>
 
   <div class="welcome">
     <div class="avatar">R</div>
@@ -243,14 +213,14 @@ footer {
 
     <div class="chat" id="chat">
       <div class="message rocio">
-        ¡Hola! Soy ROCÍO. ¿En qué puedo ayudarte hoy? Puedes preguntarme por tus citas, ver las que están a 2 días o usar el micrófono.
+        ¡Hola! Soy ROCÍO. Puedes preguntarme por tus citas o cumpleaños próximos, escribir "anota: 2026-12-11 Cita Sacyl" o pulsar el micrófono.
       </div>
     </div>
 
     <input
       id="mensaje"
       type="text"
-      placeholder="Escribe tu mensaje (ej. 'citas a 2 días' o 'mis citas')"
+      placeholder="Escribe tu mensaje o 'anota: AAAA-MM-DD texto'"
     >
 
     <button class="primary" onclick="enviar()">
@@ -267,41 +237,27 @@ footer {
   </div>
 
   <div class="panel">
-    <h3>📅 Citas con fecha</h3>
-    <p>Guarda tus citas y te avisaré al abrir la app cuando falten 2 días.</p>
-
-    <input
-      id="citaTitulo"
-      type="text"
-      placeholder="Motivo de la cita (ej. Médico de cabecera)"
-    >
-
-    <div class="cita-row">
-      <input id="citaFecha" type="date">
-      <input id="citaHora" type="time">
-    </div>
-
-    <button class="primary" onclick="guardarCita()">
-      GUARDAR CITA
+    <h3>📅 Google Calendar (Gratis)</h3>
+    <p>Tus citas y cumpleaños sincronizados automáticamente.</p>
+    <button class="primary" onclick="cargarEventosGoogle()">
+      ACTUALIZAR DESDE GOOGLE CALENDAR
     </button>
-
-    <div id="listaCitas"></div>
+    <button class="secondary" onclick="abrirGoogleCalendar()">
+      ABRIR GOOGLE CALENDAR
+    </button>
+    <div id="eventos-google"></div>
   </div>
 
   <div class="panel">
-    <h3>📱 WhatsApp</h3>
-    <p>Accede directamente a WhatsApp con el resumen de tus citas.</p>
-    <button class="primary" onclick="abrirWhatsApp()">
-      ABRIR WHATSAPP
-    </button>
-  </div>
-
-  <div class="panel">
-    <h3>🔔 Asistente personal</h3>
-    <p>Notas rápidas para organizar tu día.</p>
+    <h3>🔔 Notas y avisos locales</h3>
+    <p>Guarda recordatorios rápidos o envíalos por WhatsApp.</p>
 
     <button class="secondary" onclick="guardarNota()">
       GUARDAR UNA NOTA
+    </button>
+
+    <button class="secondary" onclick="abrirWhatsApp()">
+      ENVIAR RESUMEN POR WHATSAPP
     </button>
 
     <div id="notas"></div>
@@ -310,197 +266,148 @@ footer {
 </div>
 
 <footer>
-  ROCÍO AI · Tu asistente personal
+  ROCÍO AI · Tu asistente personal gratuito
   <br><br>
-  Versión 1.2 · Citas y aviso a 2 días
+  Versión 1.3 · Conectado a Google Calendar
 </footer>
 
 <script>
+// Pega aquí la URL gratuita de tu Google Apps Script entre las comillas:
+const URL_GOOGLE_CALENDAR = "PEGA_AQUI_TU_URL_DE_GOOGLE_APPS_SCRIPT";
+
 let ultimaRespuesta = "¡Hola! Soy ROCÍO. ¿En qué puedo ayudarte hoy?";
-let textoAvisoDosDias = "";
-
-function obtenerCitas() {
-  return JSON.parse(localStorage.getItem("rocio_citas") || "[]");
-}
-
-function guardarListaCitas(citas) {
-  localStorage.setItem("rocio_citas", JSON.stringify(citas));
-}
-
-function calcularDiasHastaFecha(fechaStr) {
-  if (!fechaStr) return null;
-  const partes = fechaStr.split("-").map(Number);
-  if (partes.length !== 3) return null;
-
-  const ahora = new Date();
-  const hoyMedianoche = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
-  const citaMedianoche = new Date(partes[0], partes[1] - 1, partes[2]);
-
-  const msPorDia = 1000 * 60 * 60 * 24;
-  return Math.round((citaMedianoche - hoyMedianoche) / msPorDia);
-}
-
-function formatearFechaLegible(fechaStr, horaStr) {
-  const partes = fechaStr.split("-").map(Number);
-  if (partes.length !== 3) return fechaStr;
-
-  const fechaObj = new Date(partes[0], partes[1] - 1, partes[2]);
-  const fechaTexto = fechaObj.toLocaleDateString("es-ES", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric"
-  });
-
-  return horaStr ? `${fechaTexto} a las ${horaStr}` : fechaTexto;
-}
-
-function guardarCita() {
-  const campoTitulo = document.getElementById("citaTitulo");
-  const campoFecha = document.getElementById("citaFecha");
-  const campoHora = document.getElementById("citaHora");
-
-  const titulo = campoTitulo.value.trim();
-  const fecha = campoFecha.value;
-  const hora = campoHora.value;
-
-  if (!titulo) {
-    alert("Escribe el motivo de la cita.");
-    return;
-  }
-
-  if (!fecha) {
-    alert("Selecciona la fecha de la cita.");
-    return;
-  }
-
-  const citas = obtenerCitas();
-  citas.push({
-    id: Date.now(),
-    titulo,
-    fecha,
-    hora
-  });
-
-  citas.sort((a, b) => {
-    const claveA = `${a.fecha} ${a.hora || "00:00"}`;
-    const claveB = `${b.fecha} ${b.hora || "00:00"}`;
-    return claveA.localeCompare(claveB);
-  });
-
-  guardarListaCitas(citas);
-
-  campoTitulo.value = "";
-  campoHora.value = "";
-
-  mostrarCitas();
-  revisarAvisosAlAbrir();
-}
-
-function borrarCita(id) {
-  const citas = obtenerCitas().filter(c => c.id !== id);
-  guardarListaCitas(citas);
-  mostrarCitas();
-  revisarAvisosAlAbrir();
-}
-
-function mostrarCitas() {
-  const citas = obtenerCitas();
-  const contenedor = document.getElementById("listaCitas");
-  contenedor.innerHTML = "";
-
-  if (citas.length === 0) {
-    const vacio = document.createElement("p");
-    vacio.className = "empty-text";
-    vacio.textContent = "No tienes citas guardadas todavía.";
-    contenedor.appendChild(vacio);
-    return;
-  }
-
-  citas.forEach(cita => {
-    const dias = calcularDiasHastaFecha(cita.fecha);
-    const card = document.createElement("div");
-    card.className = "item-card";
-
-    const info = document.createElement("div");
-
-    const tituloEl = document.createElement("div");
-    tituloEl.textContent = "📌 " + cita.titulo;
-
-    const metaEl = document.createElement("div");
-    metaEl.className = "item-meta";
-    let etiquetaDias = "";
-    if (dias === 2) etiquetaDias = " · ¡Faltan 2 días!";
-    else if (dias === 1) etiquetaDias = " · ¡Es mañana!";
-    else if (dias === 0) etiquetaDias = " · ¡Es hoy!";
-    else if (dias > 0) etiquetaDias = ` · En ${dias} días`;
-
-    metaEl.textContent = formatearFechaLegible(cita.fecha, cita.hora) + etiquetaDias;
-
-    info.appendChild(tituloEl);
-    info.appendChild(metaEl);
-
-    const botonBorrar = document.createElement("button");
-    botonBorrar.className = "delete-btn";
-    botonBorrar.textContent = "Borrar";
-    botonBorrar.onclick = () => borrarCita(cita.id);
-
-    card.appendChild(info);
-    card.appendChild(botonBorrar);
-    contenedor.appendChild(card);
-  });
-}
-
-function revisarAvisosAlAbrir() {
-  const citas = obtenerCitas();
-  const citasDosDias = citas.filter(c => calcularDiasHastaFecha(c.fecha) === 2);
-
-  const cajaAviso = document.getElementById("avisoCitas");
-  const contenidoAviso = document.getElementById("avisoCitasContenido");
-
-  if (citasDosDias.length === 0) {
-    cajaAviso.classList.remove("visible");
-    textoAvisoDosDias = "";
-    return;
-  }
-
-  contenidoAviso.innerHTML = "";
-  const lineasVoz = [];
-
-  citasDosDias.forEach(cita => {
-    const horaTexto = cita.hora ? ` a las ${cita.hora}` : "";
-    const p = document.createElement("div");
-    p.className = "alert-item";
-    p.textContent = `• ${cita.titulo} (${cita.fecha}${horaTexto})`;
-    contenidoAviso.appendChild(p);
-
-    lineasVoz.push(`${cita.titulo}${horaTexto}`);
-  });
-
-  textoAvisoDosDias = `Aviso: faltan dos días para tu cita de ${lineasVoz.join(", y ")}.`;
-  cajaAviso.classList.add("visible");
-}
-
-function leerAvisoDosDias() {
-  if (!textoAvisoDosDias) return;
-  leerEnVozAlta(textoAvisoDosDias);
-}
+let eventosGoogle = [];
 
 function obtenerNotas() {
-  return JSON.parse(localStorage.getItem("rocio_notas") || "[]");
+  const crudas = JSON.parse(localStorage.getItem("rocio_notas") || "[]");
+  return crudas.map(item => typeof item === "string" ? { texto: item, fecha: "" } : item);
 }
 
 function guardarListaNotas(notas) {
   localStorage.setItem("rocio_notas", JSON.stringify(notas));
 }
 
+function extraerFechaYTexto(entrada) {
+  const limpio = (entrada || "").trim();
+  const matchISO = limpio.match(/^(\d{4}-\d{2}-\d{2})\s+(.+)$/);
+  if (matchISO) return { fecha: matchISO[1], texto: matchISO[2].trim() };
+
+  const matchES = limpio.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(.+)$/);
+  if (matchES) {
+    const dia = matchES[1].padStart(2, "0");
+    const mes = matchES[2].padStart(2, "0");
+    return { fecha: `${matchES[3]}-${mes}-${dia}`, texto: matchES[4].trim() };
+  }
+  return { fecha: "", texto: limpio };
+}
+
+function anadirNota(textoNota, fechaNota = "") {
+  const limpio = (textoNota || "").trim();
+  if (!limpio) return false;
+  const notas = obtenerNotas();
+  notas.push({ texto: limpio, fecha: fechaNota || "" });
+  guardarListaNotas(notas);
+  mostrarNotas();
+  comprobarAvisosProximos();
+  return true;
+}
+
+function diasHasta(fechaISO) {
+  if (!fechaISO) return null;
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  const [y, m, d] = fechaISO.split("-").map(Number);
+  const objetivo = new Date(y, m - 1, d);
+  objetivo.setHours(0, 0, 0, 0);
+  return Math.round((objetivo - hoy) / (1000 * 60 * 60 * 24));
+}
+
+function comprobarAvisosProximos() {
+  const caja = document.getElementById("alerta-proxima");
+  const notas = obtenerNotas().map(n => ({ titulo: n.texto, fechaISO: n.fecha, origen: "Nota" }));
+  const cal = eventosGoogle.map(e => ({ titulo: e.titulo, fechaISO: e.fechaISO, origen: e.calendario || "Calendar" }));
+  const todos = [...cal, ...notas];
+
+  const proximos = todos.filter(item => {
+    const diff = diasHasta(item.fechaISO);
+    return diff !== null && diff >= 0 && diff <= 3;
+  });
+
+  if (proximos.length === 0) {
+    caja.style.display = "none";
+    caja.textContent = "";
+    return;
+  }
+
+  const lineas = proximos.map(item => {
+    const diff = diasHasta(item.fechaISO);
+    const cuando = diff === 0 ? "HOY" : diff === 1 ? "MAÑANA" : `EN ${diff} DÍAS`;
+    return `• [${cuando} · ${item.fechaISO}] ${item.titulo}`;
+  });
+
+  caja.textContent = "⏰ RECORDATORIOS PRÓXIMOS (HOY / 2-3 DÍAS):\n" + lineas.join("\n");
+  caja.style.display = "block";
+}
+
+async function cargarEventosGoogle() {
+  const contenedor = document.getElementById("eventos-google");
+  const estado = document.getElementById("estado-conexion");
+
+  if (!URL_GOOGLE_CALENDAR || URL_GOOGLE_CALENDAR.includes("PEGA_AQUI")) {
+    contenedor.innerHTML = "<div class='note-item'><span>ℹ️ Pega tu URL gratuita de Google Apps Script en el código para cargar citas y cumpleaños automáticamente.</span></div>";
+    return;
+  }
+
+  estado.textContent = "⏳ Sincronizando con Google Calendar...";
+
+  try {
+    const resp = await fetch(URL_GOOGLE_CALENDAR);
+    const datos = await resp.json();
+    eventosGoogle = datos.eventos || [];
+    estado.textContent = "● ROCÍO conectada a Google Calendar (Gratis)";
+    mostrarEventosGoogle();
+    comprobarAvisosProximos();
+  } catch (err) {
+    estado.textContent = "⚠️ No se pudo conectar con Google Calendar";
+    contenedor.innerHTML = "<div class='note-item'><span>Error al leer el calendario. Revisa que el script esté publicado para 'Cualquier persona'.</span></div>";
+  }
+}
+
+function mostrarEventosGoogle() {
+  const contenedor = document.getElementById("eventos-google");
+  contenedor.innerHTML = "";
+
+  if (eventosGoogle.length === 0) {
+    contenedor.innerHTML = "<div class='note-item'><span>No hay citas ni cumpleaños en los próximos 30 días.</span></div>";
+    return;
+  }
+
+  eventosGoogle.forEach(ev => {
+    const item = document.createElement("div");
+    item.className = "note-item";
+
+    const info = document.createElement("div");
+    const titulo = document.createElement("span");
+    titulo.textContent = "📅 " + ev.titulo;
+    info.appendChild(titulo);
+
+    const fechaSpan = document.createElement("span");
+    fechaSpan.className = "note-date";
+    const diff = diasHasta(ev.fechaISO);
+    const etiqueta = diff === 0 ? " · ¡Hoy!" : diff > 0 && diff <= 3 ? ` · En ${diff} día(s)` : "";
+    fechaSpan.textContent = `${ev.fechaLegible} (${ev.calendario})${etiqueta}`;
+    info.appendChild(fechaSpan);
+
+    item.appendChild(info);
+    contenedor.appendChild(item);
+  });
+}
+
 function agregarMensaje(texto, tipo) {
   const chat = document.getElementById("chat");
-
   const mensaje = document.createElement("div");
   mensaje.className = "message " + tipo;
   mensaje.textContent = texto;
-
   chat.appendChild(mensaje);
   chat.scrollTop = chat.scrollHeight;
 }
@@ -510,17 +417,12 @@ function leerEnVozAlta(texto) {
     alert("La lectura en voz alta no está disponible en este navegador.");
     return;
   }
-
   window.speechSynthesis.cancel();
   const locucion = new SpeechSynthesisUtterance(texto);
   locucion.lang = "es-ES";
-
   const voces = window.speechSynthesis.getVoices();
   const vozEspana = voces.find(v => v.lang && v.lang.toLowerCase().startsWith("es-es"));
-  if (vozEspana) {
-    locucion.voice = vozEspana;
-  }
-
+  if (vozEspana) locucion.voice = vozEspana;
   window.speechSynthesis.speak(locucion);
 }
 
@@ -530,55 +432,57 @@ function leerUltimaRespuesta() {
 
 function generarRespuestaLocal(texto) {
   const minuscula = texto.toLowerCase().trim();
-  const citas = obtenerCitas();
   const notas = obtenerNotas();
 
-  if (minuscula.includes("2 días") || minuscula.includes("2 dias") || minuscula.includes("dos días") || minuscula.includes("dos dias")) {
-    const enDosDias = citas.filter(c => calcularDiasHastaFecha(c.fecha) === 2);
-    if (enDosDias.length === 0) {
-      return "No tienes ninguna cita programada exactamente a 2 días de hoy.";
+  if (minuscula.startsWith("anota:") || minuscula.startsWith("recuérdame:") || minuscula.startsWith("recuerdame:")) {
+    const contenido = texto.split(":").slice(1).join(":").trim();
+    const datos = extraerFechaYTexto(contenido);
+    if (anadirNota(datos.texto, datos.fecha)) {
+      const extraFecha = datos.fecha ? ` para el ${datos.fecha}` : "";
+      return `Listo, he guardado${extraFecha}: "${datos.texto}".`;
     }
-    const lista = enDosDias.map(c => `- ${c.titulo} (${formatearFechaLegible(c.fecha, c.hora)})`).join("\n");
-    return `Citas que están a 2 días:\n${lista}`;
+    return "Dime qué quieres que anote después de los dos puntos.";
   }
 
-  if (minuscula.includes("cita") || minuscula.includes("agenda")) {
-    if (citas.length === 0) {
-      return "No tienes citas guardadas con fecha. Puedes añadirlas en el apartado 'Citas con fecha'.";
+  if (
+    minuscula.includes("cita") ||
+    minuscula.includes("nota") ||
+    minuscula.includes("recordatorio") ||
+    minuscula.includes("pendiente") ||
+    minuscula.includes("agenda") ||
+    minuscula.includes("cumpleaños") ||
+    minuscula.includes("sacyl")
+  ) {
+    const partes = [];
+    if (eventosGoogle.length > 0) {
+      partes.push("De Google Calendar:\n" + eventosGoogle.map((e, i) => `${i + 1}. ${e.titulo} (${e.fechaLegible})`).join("\n"));
     }
-    const lista = citas.map(c => `- ${c.titulo} (${formatearFechaLegible(c.fecha, c.hora)})`).join("\n");
-    return `Tus citas guardadas:\n${lista}`;
+    if (notas.length > 0) {
+      partes.push("De tus notas:\n" + notas.map((n, i) => `${i + 1}. ${n.texto}${n.fecha ? " (" + n.fecha + ")" : ""}`).join("\n"));
+    }
+    if (partes.length === 0) {
+      return "Ahora mismo no tienes citas ni cumpleaños registrados. Puedes pulsar 'ACTUALIZAR DESDE GOOGLE CALENDAR' o escribir 'anota: 2026-12-11 Cita Sacyl'.";
+    }
+    return partes.join("\n\n");
   }
 
-  if (minuscula.includes("nota") || minuscula.includes("recordatorio")) {
-    if (notas.length === 0) {
-      return "No tienes notas rápidas guardadas.";
-    }
-    return "Tus notas rápidas:\n" + notas.map((n, i) => `${i + 1}. ${n}`).join("\n");
-  }
-
-  if (minuscula.includes("hora") || minuscula.includes("fecha") || minuscula.includes("qué día") || minuscula.includes("que dia")) {
+  if (minuscula.includes("hora") || minuscula.includes("qué día") || minuscula.includes("que dia") || minuscula.includes("fecha")) {
     const ahora = new Date();
-    const fechaFormateada = ahora.toLocaleDateString("es-ES", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric"
-    });
-    const horaFormateada = ahora.toLocaleTimeString("es-ES", {
-      hour: "2-digit",
-      minute: "2-digit"
-    });
+    const fechaFormateada = ahora.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    const horaFormateada = ahora.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
     return `Hoy es ${fechaFormateada} y son las ${horaFormateada}.`;
   }
 
-  return `He recibido tu mensaje: "${texto}". Puedes preguntarme "qué citas tengo", "citas a 2 días" o añadir citas en el bloque de fechas.`;
+  if (minuscula.includes("hola") || minuscula.includes("buenas") || minuscula.includes("qué tal") || minuscula.includes("que tal")) {
+    return "¡Hola! Qué alegría saludarte. ¿Quieres que te lea tus próximas citas y cumpleaños de Google Calendar?";
+  }
+
+  return `He leído: "${texto}". Si quieres guardarlo con fecha, escribe: "anota: 2026-12-11 ${texto}".`;
 }
 
 function enviar() {
   const campo = document.getElementById("mensaje");
   const texto = campo.value.trim();
-
   if (!texto) return;
 
   agregarMensaje(texto, "user");
@@ -590,25 +494,17 @@ function enviar() {
 }
 
 function hablar() {
-  if (!("webkitSpeechRecognition" in window) &&
-      !("SpeechRecognition" in window)) {
+  if (!("webkitSpeechRecognition" in window) && !("SpeechRecognition" in window)) {
     alert("El reconocimiento de voz no está disponible en este navegador.");
     return;
   }
-
-  const Recognition =
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
-
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const reconocimiento = new Recognition();
-
   reconocimiento.lang = "es-ES";
   reconocimiento.interimResults = false;
 
   reconocimiento.onresult = function(event) {
-    document.getElementById("mensaje").value =
-      event.results[0][0].transcript;
-
+    document.getElementById("mensaje").value = event.results[0][0].transcript;
     enviar();
   };
 
@@ -619,23 +515,28 @@ function hablar() {
   reconocimiento.start();
 }
 
+function abrirGoogleCalendar() {
+  window.open("https://calendar.google.com", "_blank");
+}
+
 function abrirWhatsApp() {
-  const citas = obtenerCitas();
-  const textoResumen = citas.length > 0
-    ? "Mis citas en ROCÍO AI:\n" + citas.map(c => `- ${c.titulo} (${c.fecha}${c.hora ? " " + c.hora : ""})`).join("\n")
+  const notas = obtenerNotas();
+  const lineasCal = eventosGoogle.map(e => `- [${e.fechaISO}] ${e.titulo}`);
+  const lineasNotas = notas.map(n => `- ${n.fecha ? "[" + n.fecha + "] " : ""}${n.texto}`);
+  const todo = [...lineasCal, ...lineasNotas];
+
+  const textoResumen = todo.length > 0
+    ? "Mis citas y cumpleaños en ROCÍO AI:\n" + todo.join("\n")
     : ultimaRespuesta;
 
-  const url = "https://wa.me/?text=" + encodeURIComponent(textoResumen);
-  window.open(url, "_blank");
+  window.open("https://wa.me/?text=" + encodeURIComponent(textoResumen), "_blank");
 }
 
 function guardarNota() {
-  const nota = prompt("¿Qué quieres recordar?");
+  const nota = prompt("¿Qué cita, cumpleaños o nota quieres recordar?");
   if (!nota || !nota.trim()) return;
-  const notas = obtenerNotas();
-  notas.push(nota.trim());
-  guardarListaNotas(notas);
-  mostrarNotas();
+  const fecha = prompt("Fecha (formato AAAA-MM-DD, ej. 2026-12-11). Déjalo vacío si no tiene fecha:");
+  anadirNota(nota, (fecha || "").trim());
 }
 
 function borrarNota(indice) {
@@ -643,6 +544,7 @@ function borrarNota(indice) {
   notas.splice(indice, 1);
   guardarListaNotas(notas);
   mostrarNotas();
+  comprobarAvisosProximos();
 }
 
 function mostrarNotas() {
@@ -652,27 +554,37 @@ function mostrarNotas() {
 
   notas.forEach(function(nota, indice) {
     const item = document.createElement("div");
-    item.className = "item-card";
+    item.className = "note-item";
 
+    const info = document.createElement("div");
     const texto = document.createElement("span");
-    texto.textContent = "📝 " + nota;
+    texto.textContent = "📝 " + nota.texto;
+    info.appendChild(texto);
+
+    if (nota.fecha) {
+      const fechaSpan = document.createElement("span");
+      fechaSpan.className = "note-date";
+      const diff = diasHasta(nota.fecha);
+      const etiqueta = diff === 0 ? " · ¡Hoy!" : diff > 0 && diff <= 3 ? ` · En ${diff} día(s)` : "";
+      fechaSpan.textContent = `📅 ${nota.fecha}${etiqueta}`;
+      info.appendChild(fechaSpan);
+    }
 
     const botonBorrar = document.createElement("button");
-    botonBorrar.className = "delete-btn";
+    botonBorrar.className = "note-delete";
     botonBorrar.textContent = "Borrar";
     botonBorrar.onclick = function() {
       borrarNota(indice);
     };
 
-    item.appendChild(texto);
+    item.appendChild(info);
     item.appendChild(botonBorrar);
     contenedor.appendChild(item);
   });
 }
 
-mostrarCitas();
 mostrarNotas();
-revisarAvisosAlAbrir();
+cargarEventosGoogle();
 
 document.getElementById("mensaje")
   .addEventListener("keydown", function(event) {
